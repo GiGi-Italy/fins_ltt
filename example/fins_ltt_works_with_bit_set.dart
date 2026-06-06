@@ -1,0 +1,27 @@
+import 'package:fins_ltt/fins_ltt.dart';
+
+Future<void> main() async {
+  final plc = await FinsUdpClient.bind(
+    plcHost: '192.168.0.5',
+    network: 0,
+    pcNode: 191,
+    plcNode: 5,
+    pcUnit: 0,
+    plcUnit: 0,
+  );
+
+  final h10 = (await plc.readWords(
+    area: FinsMemoryArea.hrWord,
+    start: 10,
+    count: 1,
+  ))
+      .first;
+
+  final newH10 = FinsBitUtils.setBit(h10, 3, true);
+
+  await plc.writeWords(
+    area: FinsMemoryArea.hrWord,
+    start: 10,
+    words: [newH10],
+  );
+}

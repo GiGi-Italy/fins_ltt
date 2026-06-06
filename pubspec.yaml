@@ -1,0 +1,15 @@
+name: fins_ltt
+description: A lightweight Dart library that implements the Omron FINS UDP protocol for communicating with Omron PLCs.
+version: 0.0.1
+homepage: https://www.luigitarpani.it
+repository: https://github.com/GiGi-Italy/fins_ltt
+license: MIT
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.6
