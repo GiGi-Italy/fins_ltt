@@ -1,6 +1,8 @@
 import 'codecs.dart';
 import 'word_order.dart';
 
+/// Debugging utilities for inspecting PLC data representations
+/// in decimal and hexadecimal formats.
 class FinsDebug {
   static String _hex16(int value) {
     return '0x${(value & 0xFFFF).toRadixString(16).padLeft(4, '0').toUpperCase()}';
@@ -10,6 +12,8 @@ class FinsDebug {
     return '0x${(value & 0xFFFFFFFF).toRadixString(16).padLeft(8, '0').toUpperCase()}';
   }
 
+  /// Returns a detailed representation of a 32-bit floating-point value,
+  /// including its hexadecimal encoding and individual PLC words.
   static String debugFloat32(
     double value, {
     WordOrder order = WordOrder.normal,
@@ -32,6 +36,8 @@ word[1] dec : ${words[1]}
 ''';
   }
 
+  /// Returns a detailed representation of a signed 32-bit integer,
+  /// including its hexadecimal encoding and individual PLC words.
   static String debugInt32(
     int value, {
     WordOrder order = WordOrder.normal,
@@ -52,6 +58,8 @@ word[1] dec : ${words[1]}
 ''';
   }
 
+  /// Returns the decimal and hexadecimal representation
+  /// of a signed 16-bit integer.
   static String debugInt16(int value) {
     final words = FinsCodecs.int16ToWords([value]);
 

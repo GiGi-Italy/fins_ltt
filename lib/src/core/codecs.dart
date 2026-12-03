@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 import 'word_order.dart';
 
+/// Utility functions for converting FINS words and bytes
+/// to and from signed integers and IEEE 754 floating-point values.
 class FinsCodecs {
   /// Converts a list of u16 words to bytes (big-endian per word).
   static Uint8List wordsToBytes(List<int> words) {

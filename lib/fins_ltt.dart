@@ -1,3 +1,6 @@
+/// A Dart library for communicating with Omron PLCs using the FINS protocol.
+/// Supports UDP communication, word and bit access, data conversion,
+/// automatic polling and retry handling.
 library;
 
 export 'src/core/errors.dart';

@@ -4,6 +4,8 @@ enum FinsMemoryArea {
   dmBit(0x02),
   hrBit(0x32),
   wrBit(0x31),
+  cioBit(0x30), // Nuovo
+  arBit(0x33), // Nuovo
 
   /// ---------------- words ---------------
   /// DM words
@@ -16,11 +18,19 @@ enum FinsMemoryArea {
   wrWord(0xB1),
 
   /// HR words
-  hrWord(0xB2);
+  hrWord(0xB2),
+
+  // AR word
+  arWord(0xB3); // Nuovo
 
   final int code;
   const FinsMemoryArea(this.code);
 
-  bool get isBitArea => this == dmBit || this == hrBit || this == wrBit;
+  bool get isBitArea =>
+      this == dmBit ||
+      this == hrBit ||
+      this == wrBit ||
+      this == cioBit ||
+      this == arBit;
   bool get isWordArea => !isBitArea;
 }

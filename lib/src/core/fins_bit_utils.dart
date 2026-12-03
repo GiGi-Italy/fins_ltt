@@ -1,5 +1,8 @@
+/// Utility functions for reading and modifying individual bits
+/// within a 16-bit word.
 class FinsBitUtils {
-  /// read a bit form a world that i have allready
+  /// Returns the value of a bit in a 16-bit word.
+  /// The bit index must be between 0 and 15.
   static bool getBit(int word, int bit) {
     if (bit < 0 || bit > 15) {
       throw RangeError.range(bit, 0, 15, 'bit', 'bit out of range');
@@ -9,7 +12,9 @@ class FinsBitUtils {
     return ((masked >> bit) & 0x01) == 1;
   }
 
-  // set a bit in a world that i have already
+  /// Returns a new 16-bit word with the specified bit set or cleared.
+  /// The bit index must be between 0 and 15.
+  /// All other bits remain unchanged.
   static int setBit(int word, int bit, bool value) {
     if (bit < 0 || bit > 15) {
       throw RangeError.range(bit, 0, 15, 'bit', 'bit out of range');

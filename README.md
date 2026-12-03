@@ -8,8 +8,7 @@ Package](https://img.shields.io/pub/v/fins_ltt.svg)](https://pub.dev/packages/fi
 FINS UDP protocol**.
 
 It allows Dart or Flutter applications to communicate with Omron PLCs
-(CJ, CS, CP series) for reading and writing memory areas such as **DM,
-WR, HR**.
+(CJ, CS, CP series) for accessing **DM, WR, HR, CIO and AR** memory areas.
 
 The library is designed for:
 
@@ -26,7 +25,8 @@ dependencies.
 # Features
 
 - FINS **UDP communication**
-- Read and write **DM / WR / HR** memory areas
+- Read access to **DM / WR / HR / CIO / AR** memory areas
+- Write access to supported memory areas
 - Support for **word and bit access**
 - Typed reads and writes:
   - Words
@@ -141,7 +141,7 @@ split_read →
 
         Retry 2:
           → send request
-  →  Request succeful
+  →  Request successful
 
   second_chunk → count 100-80
         first_attempt 0:
@@ -160,7 +160,7 @@ split_read →
 
         Retry 2:
           → send request
-  →  Request succeful
+  →  Request successful
 toal_reads → 180 word
 total_time → 1400ms
 ```
@@ -176,13 +176,14 @@ If one chunk exceeds the retry limit, the entire operation fails:
 
 ---
 
-# Retry Mechanism and Time out settings
+# Retry Mechanism and Timeout settings
 
 ### Default Settings
 
-Retry active is set to 2 automatic attempts,  50 millis between retries and Timeout betwen retry is set to 300 millis
+Retry active is set to 2 automatic attempts, 50 millis between retries and Timeout betwen retry is set to 300 millis
 
 result:
+
 ```bash
 first_attempt 0:
   → send request
@@ -203,7 +204,7 @@ Retry 2:
   → waiting timeout = 2 s
   → timeout ❌
 
-→  Trhow timeout Error
+→  Throw timeout Error
 ```
 
 ### Use default settings
@@ -239,7 +240,7 @@ Retry 2:
   );
 ```
 
-### Intesive Retry
+### Intensive Retry
 
 ```dart
   final plc = await FinsUdpClient.bind(
@@ -278,12 +279,12 @@ Retry 2:
 
 ### suggested settings
 
-Caso PLC stabile (LAN)
+PLC with stable connection (LAN)
 timeout: 100–300 ms
 retryDelay: 20–50 ms
 retryCount: 1–2
 
-Caso PLC più lento / rete incerta
+PLC with a not stable connection
 timeout: 500–1000 ms
 retryDelay: 100–200 ms
 retryCount: 2–3
@@ -308,7 +309,13 @@ t = 1995 ms   request
 
 # Supported Memory Areas
 
-Each area supports: **Word acces**, **Bit access**
+All listed memory areas support **Word access** and **Bit access**.
+
+- Each word contains 16 bits.
+- Bit addresses range from 0 to 15.
+- Available memory addresses depend on the PLC model.
+- Write access may be restricted depending on the PLC model,
+  memory area and PLC configuration.
 
 ```bash
 Area	Description
@@ -316,15 +323,33 @@ Area	Description
 DM	    Data Memory
 WR	    Work Relay
 HR	    Holding Relay
+CIO     Core I/O Area
+AR      Auxiliary Area
 ```
 
 ---
 
-# Reading Example
+# Examples
+
+The package includes several complete and runnable examples covering:
+
+- Word and bit reading
+- Word and bit writing
+- Int16, Int32 and Float32
+- Automatic polling
+- Timeout and retry handling
+- Verbose mode
+- Bit manipulation
+- Debug utilities
+
+All examples are available in the
+[example directory](https://github.com/GiGi-Italy/fins_ltt/tree/main/example).
+
+# Reading Examples
 
 This package comes with several examples
 
-### Simple words reading
+### Simple Word Reading
 
 Read from WR40 to WR45
 
@@ -334,6 +359,24 @@ Read from WR40 to WR45
       start: 40,
       count: 6,
     );
+```
+
+### CIO and AR word reading
+
+```dart
+// Read CIO100 to CIO105
+final cioWords = await plc.readWords(
+  area: FinsMemoryArea.cioWord,
+  start: 100,
+  count: 6,
+);
+
+// Read AR100 to AR105
+final arWords = await plc.readWords(
+  area: FinsMemoryArea.arWord,
+  start: 100,
+  count: 6,
+);
 ```
 
 ### Simple words reading
@@ -485,6 +528,24 @@ You can use the order parameter to control the word order when reading 32-bit va
     );
 ```
 
+### CIO and AR bit reading
+
+```dart
+// Read CIO100.5
+final cioBit = await plc.readBit(
+  area: FinsMemoryArea.cioBit,
+  start: 100,
+  bit: 5,
+);
+
+// Read AR100.3
+final arBit = await plc.readBit(
+  area: FinsMemoryArea.arBit,
+  start: 100,
+  bit: 3,
+);
+```
+
 ### AutoPolling Bit reading
 
 Polling only one bit: H150.3
@@ -531,7 +592,7 @@ final sub = plc
 
 ---
 
-# Writing Example
+# Writing Examples
 
 ### Simple words writing
 
@@ -571,24 +632,6 @@ write valuse as int16
 
 ```
 
-### Int16 writing
-
-write valuse as int16
-
-```bash
- DM46 = 65535
- DM47 = 10
- DM48 = 32767
-```
-
-```dart
-    await plc.writeInt16(
-      area: FinsMemoryArea.dmWord,
-      start: 46,
-      values: [-1, 10, 32767],
-    );
-```
-
 ### Int32 writing
 
 Write 85875 as int32 starting from DM16, so due to two words Int 32 space needed, DM16 and DM17 qill be occupied
@@ -615,7 +658,7 @@ Write 12.5 as Float32 starting from DM16, so due to two words Int 32 space neede
 
 ---
 
-# Works with bit
+# Working with Bits
 
 Two function that does not talk with the PLC but are very usefull when handling bit.
 
@@ -655,7 +698,7 @@ final newWord = setBit(h10, 1, true); // 0000 0000 0000 0111
 
 ---
 
-# Handlig Errors
+# Error Handlig
 
 ```dart
 onError: (error, stackTrace) {

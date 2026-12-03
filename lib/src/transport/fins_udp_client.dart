@@ -11,20 +11,45 @@ import '../core/fins_frame.dart';
 import '../core/memory_area.dart';
 import '../core/word_order.dart';
 
+/// UDP client for communicating with Omron PLCs using the FINS protocol.
+/// Provides word and bit reading and writing, data conversion,
+/// automatic polling and configurable retry handling.
 class FinsUdpClient {
+  /// IP address of the target PLC.
   final InternetAddress plcAddress;
+
+  /// UDP port of the target PLC.
   final int plcPort;
+
+  /// FINS network number.
   final int network;
+
+  /// FINS node number of the local device.
   final int pcNode;
+
+  /// FINS node number of the target PLC.
   final int plcNode;
+
+  /// FINS unit number of the local device.
   final int pcUnit;
+
+  /// FINS unit number of the target PLC.
   final int plcUnit;
 
-  // retry param, default set to automatic, setting can change with the following
+// retry param, default set to automatic, setting can change with the following
+  /// Enables automatic retry handling for read operations.
   final bool retryEnabled;
+
+  /// Number of additional attempts after a failed read operation.
   final int retryCount;
+
+  /// Delay in milliseconds between retry attempts.
   final int retryDelayMs;
+
+  /// Enables detailed communication logging.
   final bool verboseMode;
+
+  /// Optional callback for communication log events.
   final void Function(LogEvent event)? onLog;
 
   final RawDatagramSocket _socket;
@@ -54,7 +79,9 @@ class FinsUdpClient {
     _subscription = _socket.listen(_onEvent);
   }
 
-  /// Apertura socket UDP
+  /// Opens a local UDP socket and creates a FINS client.
+  /// Configures PLC addressing, retry handling and verbose logging.
+  /// The default PLC UDP port is 9600.
   static Future<FinsUdpClient> bind({
     required String plcHost,
     int plcPort = 9600,
@@ -93,9 +120,14 @@ class FinsUdpClient {
     );
   }
 
+  /// IP address of the local UDP socket.
   InternetAddress get localAddress => _socket.address;
+
+  /// Port number of the local UDP socket.
   int get localPort => _socket.port;
 
+  /// Closes the UDP socket and cancels pending requests.
+  /// Calling this method multiple times is safe.
   Future<void> close() async {
     if (_closed) return;
 
@@ -154,7 +186,10 @@ class FinsUdpClient {
   }
 
 // ----------------------  Reading from PLC --------------------------------
-
+  /// Reads consecutive unsigned 16-bit words from PLC memory.
+  /// Large requests can be automatically split into smaller blocks.
+  /// Set [maxWordsPerRequest] to zero to disable request splitting.
+  /// The [timeout] applies to each communication attempt.
   Future<List<int>> readInt16({
     required FinsMemoryArea area,
     required int start,
@@ -171,6 +206,10 @@ class FinsUdpClient {
     return FinsCodecs.wordsToInt16(words);
   }
 
+  /// Reads consecutive signed 32-bit integers from PLC memory.
+  /// Each value occupies two 16-bit words.
+  /// The [order] parameter specifies the word order.
+  /// The [count] parameter specifies the number of 32-bit values to read.
   Future<List<int>> readInt32({
     required FinsMemoryArea area,
     required int start,
@@ -188,6 +227,10 @@ class FinsUdpClient {
     return FinsCodecs.wordsToInt32(words, order: order);
   }
 
+  /// Reads consecutive IEEE 754 32-bit floating-point values.
+  /// Each value occupies two 16-bit words.
+  /// The [order] parameter specifies the word order.
+  /// The [count] parameter specifies the number of floating-point values.
   Future<List<double>> readFloat32({
     required FinsMemoryArea area,
     required int start,
@@ -205,6 +248,10 @@ class FinsUdpClient {
     return FinsCodecs.wordsToFloat32(words, order: order);
   }
 
+  /// Reads consecutive unsigned 16-bit words from PLC memory.
+  /// Large requests can be automatically split into smaller blocks.
+  /// Set [maxWordsPerRequest] to zero to disable request splitting.
+  /// The [timeout] applies to each communication attempt.
   Future<List<int>> readWords({
     required FinsMemoryArea area,
     required int start,
@@ -212,6 +259,9 @@ class FinsUdpClient {
     Duration timeout = const Duration(milliseconds: 300),
     int maxWordsPerRequest = 100,
   }) async {
+    if (!area.isWordArea) {
+      throw ArgumentError('readBits requie a word area');
+    }
     if (start < 0) {
       throw ArgumentError.value(
         start,
@@ -359,6 +409,9 @@ class FinsUdpClient {
     );
   }
 
+  /// Periodically reads consecutive 16-bit words from PLC memory.
+  /// Returns a stream of word lists.
+  /// The polling interval is specified by [intervalMs].
   Stream<List<int>> autoPollingWords({
     required FinsMemoryArea area,
     required int start,
@@ -379,6 +432,8 @@ class FinsUdpClient {
     );
   }
 
+  /// Periodically reads signed 16-bit integers from PLC memory.
+  /// Returns a stream of integer lists.
   Stream<List<int>> autoPollingInt16({
     required FinsMemoryArea area,
     required int start,
@@ -399,6 +454,8 @@ class FinsUdpClient {
     );
   }
 
+  /// Periodically reads signed 32-bit integers from PLC memory.
+  /// Returns a stream of integer lists using the specified word order.
   Stream<List<int>> autoPollingInt32({
     required FinsMemoryArea area,
     required int start,
@@ -421,6 +478,8 @@ class FinsUdpClient {
     );
   }
 
+  /// Periodically reads 32-bit floating-point values from PLC memory.
+  /// Returns a stream of floating-point value lists.
   Stream<List<double>> autoPollingFloat32({
     required FinsMemoryArea area,
     required int start,
@@ -510,7 +569,7 @@ class FinsUdpClient {
   }
 
 // ----------------------  Funzioni per la scrittura --------------------------------
-
+  /// Writes consecutive 16-bit words to PLC memory.
   Future<void> writeWords({
     required FinsMemoryArea area,
     required int start,
@@ -558,6 +617,8 @@ class FinsUdpClient {
     FinsFrame.parseMemoryAreaWriteResponse(resp);
   }
 
+  /// Writes signed 16-bit integers to PLC memory.
+  /// Each value occupies one 16-bit word.
   Future<void> writeInt16({
     required FinsMemoryArea area,
     required int start,
@@ -574,6 +635,9 @@ class FinsUdpClient {
     );
   }
 
+  /// Writes signed 32-bit integers to PLC memory.
+  /// Each value occupies two 16-bit words.
+  /// The [order] parameter specifies the word order.
   Future<void> writeInt32({
     required FinsMemoryArea area,
     required int start,
@@ -591,6 +655,9 @@ class FinsUdpClient {
     );
   }
 
+  /// Writes IEEE 754 32-bit floating-point values to PLC memory.
+  /// Each value occupies two 16-bit words.
+  /// The [order] parameter specifies the word order.
   Future<void> writeFloat32({
     required FinsMemoryArea area,
     required int start,
@@ -609,6 +676,10 @@ class FinsUdpClient {
   }
 
 // ----------------------  Lettura bit --------------------------------
+  /// Reads consecutive bits from PLC memory.
+  /// The [area] must be a bit memory area.
+  /// The [bit] parameter specifies the starting bit position (0 to 15).
+  /// The [count] parameter specifies the number of bits to read.
   Future<List<bool>> readBits({
     required FinsMemoryArea area,
     required int start,
@@ -620,6 +691,54 @@ class FinsUdpClient {
 
     if (!area.isBitArea) {
       throw ArgumentError('readBits richiede una bit area');
+    }
+    if (start < 0 || start > 65535) {
+      throw ArgumentError('start must be between 0 and 65535');
+    }
+    if (bit < 0 || bit > 15) {
+      throw ArgumentError('bit must be between 0 and 15');
+    }
+    if (count <= 0 || count > 65535) {
+      throw ArgumentError('count must be between 1 and 65535');
+    }
+
+    int attempts = retryEnabled ? retryCount + 1 : 1;
+
+    Object? lastError;
+    for (int attempt = 0; attempt < attempts; attempt++) {
+      _verboseLog('[Fins_LTT] retry:$attempt of $attempts');
+      try {
+        final result = await _readBitsOnce(
+          area: area,
+          start: start,
+          bit: bit,
+          count: count,
+          timeout: timeout,
+        );
+        return result;
+      } catch (e) {
+        lastError = e;
+        _verboseLog('[Fins_LTT] attempt:$attempt --- FAILED ❌:$e');
+        if (attempt < attempts - 1) {
+          await Future.delayed(Duration(milliseconds: retryDelayMs));
+        }
+      }
+    }
+    _verboseLog('\n[Fins_LTT]❌❌❌ all $attempts attempts fails ❌❌❌\n');
+    throw lastError!;
+  }
+
+  Future<List<bool>> _readBitsOnce({
+    required FinsMemoryArea area,
+    required int start,
+    required int bit,
+    required int count,
+    Duration timeout = const Duration(milliseconds: 300),
+  }) async {
+    _ensureOpen();
+
+    if (!area.isBitArea) {
+      throw ArgumentError('readBits requie a bit area');
     }
 
     final sid = _nextSid();
@@ -668,7 +787,7 @@ class FinsUdpClient {
     required FinsMemoryArea area,
     required int start,
     required int bit,
-    Duration timeout = const Duration(seconds: 2),
+    Duration timeout = const Duration(milliseconds: 300),
   }) async {
     final values = await readBits(
       area: area,
@@ -775,6 +894,8 @@ class FinsUdpClient {
     FinsFrame.parseMemoryAreaWriteResponse(resp);
   }
 
+  /// Writes a single boolean value to a PLC memory bit.
+  /// The [bit] position must be between 0 and 15.
   Future<void> writeBit({
     required FinsMemoryArea area,
     required int start,
